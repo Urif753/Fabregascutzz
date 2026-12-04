@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F3E8E2" />
+  <title>Fàbregascutzz web | Reserva hora</title>
+  <style>
+    :root {
+      /* Cambia este HEX para probar otro color pastel. */
+      --color-base: #91b5eb;
+      --color-ink: #352103;
+      --color-muted: #000000;
+      --color-accent: #352103;
+      --color-accent-dark: #5B4036;
+      --color-surface: #fafdff;
+      --color-line: #E5D8D0;
+      --color-soft: #E9D8CF;
+      --color-success: #315E49;
+      --radius: 22px;
+      --shadow: 0 18px 55px rgba(58, 39, 29, 0.09);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--color-base);
+      color: var(--color-ink);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+    }
+
+    a { color: inherit; }
+
+    button, input, select { font: inherit; }
+
+    .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 78px;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-weight: 750;
+      letter-spacing: .02em;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--color-accent);
+      color: white;
+      font-size: 19px;
+    }
+
+    nav { display: flex; align-items: center; gap: 24px; }
+    nav a { color: var(--color-muted); font-size: .94rem; text-decoration: none; }
+    nav a:hover { color: var(--color-accent-dark); }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--color-accent);
+      color: white;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background .18s, transform .18s;
+    }
+
+    .button:hover { background: var(--color-accent-dark); transform: translateY(-1px); }
+    .button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #A87960; outline-offset: 3px; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      align-items: center;
+      gap: 48px;
+      padding: 72px 0 78px;
+    }
+
+    .eyebrow {
+      margin: 0 0 14px;
+      color: var(--color-accent);
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, p { margin-top: 0; }
+    h1 { max-width: 650px; margin-bottom: 18px; font-size: clamp(2.6rem, 6vw, 5rem); line-height: 1.02; letter-spacing: -.055em; }
+    h1 em { color: var(--color-accent); font-style: normal; }
+    .hero-copy { max-width: 510px; margin-bottom: 27px; color: var(--color-muted); font-size: 1.08rem; }
+
+    .hero-art {
+      position: relative;
+      display: grid;
+      min-height: 360px;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 45% 45% 24px 24px;
+      background: linear-gradient(145deg, #E7D2C7, #D5B6A5);
+    }
+
+    .hero-art::before, .hero-art::after {
+      position: absolute;
+      content: "";
+      border: 1px solid rgba(255,255,255,.55);
+      border-radius: 50%;
+    }
+
+    .hero-art::before { width: 270px; height: 270px; }
+    .hero-art::after { width: 325px; height: 325px; }
+
+    .scissors { z-index: 1; font-size: 112px; filter: drop-shadow(0 15px 20px rgba(68, 42, 30, .13)); }
+    .art-label { position: absolute; right: 20px; bottom: 20px; z-index: 2; padding: 9px 14px; border-radius: 999px; background: rgba(255,252,250,.83); color: var(--color-accent-dark); font-size: .82rem; font-weight: 700; }
+
+    .section { padding: 32px 0 76px; }
+    .section-heading { max-width: 610px; margin-bottom: 25px; }
+    .section-heading h2 { margin-bottom: 8px; font-size: clamp(1.8rem, 4vw, 2.7rem); letter-spacing: -.035em; }
+    .section-heading p { margin-bottom: 0; color: var(--color-muted); }
+
+    .booking-layout { display: grid; grid-template-columns: 1.1fr .9fr; gap: 22px; align-items: stretch; }
+    .panel { padding: clamp(22px, 4vw, 34px); border: 1px solid rgba(118,89,77,.12); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow); }
+    .panel h2 { margin-bottom: 5px; font-size: 1.45rem; }
+    .panel-intro { margin-bottom: 23px; color: var(--color-muted); font-size: .94rem; }
+
+    .calendar-frame {
+      overflow: hidden;
+      border: 1px solid var(--color-line);
+      border-radius: 14px;
+      background: white;
+    }
+
+    .calendar-frame iframe {
+      display: block;
+      width: 100%;
+      height: 680px;
+      border: 0;
+      background: white;
+    }
+
+    .calendar-fallback { margin: 16px 0 0; }
+    .calendar-note { margin: 13px 0 0; color: var(--color-muted); font-size: .8rem; }
+
+    .loyalty-panel { display: flex; flex-direction: column; justify-content: space-between; background: var(--color-accent-dark); color: white; }
+    .loyalty-panel .eyebrow { color: #E8C9B9; }
+    .loyalty-panel h2 { max-width: 350px; font-size: clamp(1.8rem, 3.5vw, 2.45rem); line-height: 1.12; }
+    .loyalty-panel p { color: #F1E4DD; }
+
+    .stamp-card { margin: 20px 0 18px; padding: 20px; border: 1px solid rgba(255,255,255,.24); border-radius: 17px; background: rgba(255,255,255,.08); }
+    .stamps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+    .stamp {
+      display: grid;
+      width: 100%;
+      aspect-ratio: 1;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.6);
+      border-radius: 50%;
+      color: #F2D8CA;
+      font-size: .88rem;
+      font-weight: 800;
+    }
+
+    .stamp.free { border-style: dashed; background: #E8D0C2; color: var(--color-accent-dark); }
+    .stamp.is-filled, .stamp.free.is-earned { border-style: solid; background: var(--color-surface); color: var(--color-accent); }
+    .stamp-caption { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; color: #F1E4DD; font-size: .78rem; }
+    .loyalty-foot { margin-bottom: 0; font-size: .78rem; }
+    .loyalty-lookup { display: grid; gap: 10px; }
+    .loyalty-panel label { font-size: .84rem; font-weight: 700; }
+    .loyalty-panel input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid var(--color-line);
+      border-radius: 11px;
+      background: var(--color-surface);
+      color: var(--color-ink);
+    }
+    .loyalty-panel button {
+      min-height: 42px;
+      padding: 9px 14px;
+      border: 1px solid var(--color-line);
+      border-radius: 11px;
+      background: var(--color-surface);
+      color: var(--color-ink);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .loyalty-panel button:disabled { opacity: .6; cursor: wait; }
+    .loyalty-message { min-height: 1.5em; margin: 0; color: #F1E4DD; font-size: .84rem; overflow-wrap: anywhere; }
+
+    .services { display: grid; grid-template-columns: minmax(240px, 370px); gap: 16px; }
+    .service { padding: 22px; border: 1px solid var(--color-line); border-radius: 17px; background: rgba(255,252,250,.65); }
+    .service-icon { font-size: 25px; }
+    .service h3 { margin: 10px 0 5px; font-size: 1.06rem; }
+    .service p { margin: 0; color: var(--color-muted); font-size: .88rem; }
+
+    footer { padding: 24px 0 32px; border-top: 1px solid var(--color-line); color: var(--color-muted); font-size: .82rem; }
+    .footer-inner { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+
+    @media (max-width: 760px) {
+      .hero { grid-template-columns: 1fr; gap: 30px; padding: 48px 0 54px; }
+      .hero-art { min-height: 270px; }
+      .scissors { font-size: 85px; }
+      .booking-layout { grid-template-columns: 1fr; }
+      .services { grid-template-columns: minmax(0, 1fr); }
+      nav { gap: 14px; }
+      nav a:not(.button) { display: none; }
+    }
+
+    @media (max-width: 460px) {
+      .wrap { width: min(100% - 28px, 1120px); }
+      header { min-height: 68px; }
+      .brand { font-size: .9rem; }
+      .brand-mark { width: 34px; height: 34px; }
+      nav .button { min-height: 40px; padding: 0 14px; font-size: .85rem; }
+      .stamps { gap: 6px; }
+      .calendar-frame iframe { height: 720px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <a class="brand" href="#" aria-label="Fàbregascutzz web, inici">
+      <span class="brand-mark" aria-hidden="true">✂</span>
+      <span>FÀBREGASCUTZZ WEB</span>
+    </a>
+    <nav aria-label="Navegación principal">
+      <a href="#servicios">Serveis</a>
+      <a href="#fidelidad">Fidelització</a>
+      <a class="button" href="#reservar">Reserva hora</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <div>
+        <p class="eyebrow">Un bon tall, al teu estil</p>
+        <h1>Tall de cabell<br /><em>5 €</em></h1>
+        <p class="hero-copy">Reserva la teva pròxima visita en línia, sense pagar des d’aquesta web. Tria una hora disponible i Google Calendar afegirà la cita a l’agenda.</p>
+        <a class="button" href="#reservar">Reserva hora</a>
+      </div>
+      <div class="hero-art" aria-label="Il·lustració decorativa d’unes tisores">
+        <span class="scissors" aria-hidden="true">✂</span>
+        <span class="art-label">Cura i estil</span>
+      </div>
+    </section>
+
+    <section class="section wrap" id="reservar">
+      <div class="section-heading">
+        <p class="eyebrow">Reserva</p>
+        <h2>Quan et va bé?</h2>
+        <p>Tria una hora disponible a Google Calendar. La reserva s’afegirà a l’agenda de la perruqueria i no hauràs de pagar des d’aquesta web.</p>
+      </div>
+
+      <div class="booking-layout">
+        <div class="panel">
+          <h2>Tria el dia i l’hora</h2>
+          <p class="panel-intro">Les hores disponibles es consulten directament a Google Calendar.</p>
+          <div class="calendar-frame">
+            <iframe
+              title="Calendari de reserves de la perruqueria"
+              src="https://calendar.google.com/calendar/appointments/schedules/AcZssZ1ssurPSLI1haLia12fBZzzNZAuK00SOda1yRfTwej-O_FfC-XM4qqE_5MCAC1cy5LCnyduK6er?hl=ca"
+              loading="lazy"
+              referrerpolicy="strict-origin-when-cross-origin">
+            </iframe>
+          </div>
+          <p class="calendar-fallback">
+            <a class="button" href="https://calendar.app.google/CaQByPyQCnRrCaqj8" target="_blank" rel="noopener noreferrer">
+              Obre el calendari de reserves
+            </a>
+          </p>
+          <p class="calendar-note">Google Calendar gestiona la confirmació per correu i afegeix les reserves a l’agenda. Comprova’n els paràmetres de notificacions per rebre avisos.</p>
+        </div>
+
+        <aside class="panel loyalty-panel" id="fidelidad">
+          <div>
+            <p class="eyebrow">Targeta de fidelització</p>
+            <h2>El sisè tall, te’l regalem.</h2>
+            <p>Per cada cinc talls pagats, guanyes un tall gratuït. Consulta la targeta amb el teu codi, des de qualsevol dispositiu.</p>
+          </div>
+          <form class="loyalty-lookup" id="loyaltyLookupForm">
+            <label for="loyaltyCode">Introdueix el codi de la targeta</label>
+            <input id="loyaltyCode" name="code" type="text" maxlength="27" placeholder="FC-..." autocomplete="off" required />
+            <button type="submit">Consulta la targeta</button>
+            <p class="loyalty-message" id="loyaltyMessage" role="status" aria-live="polite"></p>
+          </form>
+          <div class="stamp-card" id="loyaltyCard" hidden>
+            <div class="stamps" id="loyaltyStamps" aria-hidden="true"></div>
+            <div class="stamp-caption">
+              <span id="paidCutsProgress"></span>
+              <span id="freeCutsProgress"></span>
+            </div>
+          </div>
+          <p class="loyalty-foot">El barber crearà el teu codi i sumarà cada tall després d’haver-lo fet i cobrat.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section wrap" id="servicios">
+      <div class="section-heading">
+        <p class="eyebrow">Servei</p>
+        <h2>Un moment per a tu</h2>
+        <p>El tall de cabell dura 45 minuts.</p>
+      </div>
+      <div class="services">
+        <article class="service">
+          <span class="service-icon" aria-hidden="true">✂️</span>
+          <h3>Tall de cabell</h3>
+          <p>Un tall pensat per al teu estil. Durada: 45 minuts.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span>© <span id="year"></span> Fàbregascutzz web</span>
+      <span>Nom, adreça i contacte pendents de personalitzar.</span>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    const loyaltyLookupForm = document.getElementById('loyaltyLookupForm');
+    const loyaltyCodeInput = document.getElementById('loyaltyCode');
+    const loyaltyMessage = document.getElementById('loyaltyMessage');
+
+    function normalizeCardCode(value) {
+      return value.replace(/\s+/g, '').toUpperCase();
+    }
+
+    function setLoyaltyMessage(element, message) {
+      element.textContent = message;
+    }
+
+    async function loyaltyRequest(url, options) {
+      let response;
+      try {
+        response = await fetch(url, options);
+      } catch (error) {
+        throw new Error('La targeta s’activarà quan la web estigui publicada a Vercel i la base de dades estigui configurada.');
+      }
+      let payload;
+      try {
+        payload = await response.json();
+      } catch (error) {
+        throw new Error('No s’ha rebut una resposta vàlida de Vercel. Comprova que l’API estigui desplegada.');
+      }
+      if (!response.ok) throw new Error(payload.error || 'No s’ha pogut completar l’operació.');
+      return payload;
+    }
+
+    function renderLoyaltyCard(card) {
+      const stampContainer = document.getElementById('loyaltyStamps');
+      const stampCard = document.getElementById('loyaltyCard');
+      const paidCuts = Number(card.cuts_to_next);
+      const freeCuts = Number(card.free_cuts_available);
+      stampContainer.replaceChildren();
+
+      for (let index = 0; index < 5; index += 1) {
+        const stamp = document.createElement('span');
+        stamp.className = `stamp${index < paidCuts ? ' is-filled' : ''}`;
+        stamp.textContent = String(index + 1);
+        stampContainer.appendChild(stamp);
+      }
+
+      const rewardStamp = document.createElement('span');
+      rewardStamp.className = `stamp free${freeCuts > 0 ? ' is-earned' : ''}`;
+      rewardStamp.textContent = '★';
+      stampContainer.appendChild(rewardStamp);
+      document.getElementById('paidCutsProgress').textContent = `${paidCuts}/5 talls pagats`;
+      document.getElementById('freeCutsProgress').textContent = `${freeCuts} gratuïts disponibles`;
+      stampCard.hidden = false;
+    }
+
+    loyaltyLookupForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const code = normalizeCardCode(loyaltyCodeInput.value);
+      setLoyaltyMessage(loyaltyMessage, 'Consultant la targeta…');
+      document.getElementById('loyaltyCard').hidden = true;
+      try {
+        const card = await loyaltyRequest(`/api/loyalty?code=${encodeURIComponent(code)}`);
+        renderLoyaltyCard(card);
+        setLoyaltyMessage(loyaltyMessage, card.free_cuts_available > 0
+          ? `Tens ${card.free_cuts_available} tall(s) gratuït(s) disponible(s).`
+          : `Et falten ${5 - card.cuts_to_next} tall(s) pagat(s) per al pròxim tall gratuït.`);
+      } catch (error) {
+        setLoyaltyMessage(loyaltyMessage, error.message);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#F3E8E2" />
+  <title>Accés privat | Fàbregascutzz web</title>
+  <style>
+    :root {
+      --color-base: #91b5eb;
+      --color-ink: #352103;
+      --color-muted: #000000;
+      --color-accent: #352103;
+      --color-accent-dark: #5B4036;
+      --color-surface: #fafdff;
+      --color-line: #E5D8D0;
+      --radius: 22px;
+      --shadow: 0 18px 55px rgba(58, 39, 29, 0.09);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px;
+      display: grid;
+      place-items: center;
+      background: var(--color-base);
+      color: var(--color-ink);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }
+
+    main {
+      width: min(100%, 520px);
+      padding: clamp(24px, 5vw, 40px);
+      border: 1px solid rgba(118,89,77,.12);
+      border-radius: var(--radius);
+      background: var(--color-surface);
+      box-shadow: var(--shadow);
+    }
+
+    .brand { margin: 0 0 24px; color: var(--color-accent); font-weight: 800; letter-spacing: .04em; }
+    h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 5vw, 2.2rem); line-height: 1.15; }
+    .intro { margin: 0 0 24px; color: var(--color-muted); }
+    form, .admin-actions { display: grid; gap: 12px; }
+    label { font-size: .9rem; font-weight: 700; }
+    input {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 12px;
+      border: 1px solid var(--color-line);
+      border-radius: 11px;
+      background: white;
+      color: var(--color-ink);
+      font: inherit;
+    }
+    button {
+      min-height: 46px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--color-accent);
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: var(--color-accent-dark); }
+    button:disabled { opacity: .6; cursor: wait; }
+    .message { min-height: 1.5em; margin: 0; color: var(--color-muted); overflow-wrap: anywhere; }
+    .admin-panel { display: grid; gap: 16px; }
+    .admin-panel h2 { margin: 0; font-size: 1.25rem; }
+    .admin-panel p { margin: 0; }
+    .separator { height: 1px; border: 0; background: var(--color-line); }
+    [hidden] { display: none !important; }
+    a { color: var(--color-accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="brand">FÀBREGASCUTZZ WEB</p>
+    <section id="loginView">
+      <h1>Accés privat del barber</h1>
+      <p class="intro">Inicia sessió per gestionar les targetes de fidelització.</p>
+      <form id="loginForm">
+        <label for="adminPassword">Clau privada</label>
+        <input id="adminPassword" type="password" autocomplete="current-password" required />
+        <button id="loginButton" type="submit">Inicia sessió</button>
+        <p class="message" id="loginMessage" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="admin-panel" id="adminPanel" hidden>
+      <div>
+        <h1>Panell privat</h1>
+        <p class="intro">Registra els talls només quan s’han fet i pagat.</p>
+      </div>
+      <button id="createLoyaltyCard" type="button">Crear targeta i generar codi</button>
+      <div>
+        <label for="newCardCode">Codi nou per donar al client</label>
+        <input id="newCardCode" type="text" readonly />
+      </div>
+      <hr class="separator" />
+      <div>
+        <label for="adminLoyaltyCode">Codi de la targeta del client</label>
+        <input id="adminLoyaltyCode" type="text" maxlength="27" placeholder="FC-..." autocomplete="off" />
+      </div>
+      <div class="admin-actions">
+        <button id="registerPaidCut" type="button">Registrar tall pagat</button>
+        <button id="redeemFreeCut" type="button">Bescanviar tall gratuït</button>
+      </div>
+      <p class="message" id="adminMessage" role="status" aria-live="polite"></p>
+      <button id="logoutButton" type="button">Tanca la sessió</button>
+    </section>
+  </main>
+
+  <script>
+    const loginView = document.getElementById('loginView');
+    const adminPanel = document.getElementById('adminPanel');
+    const loginForm = document.getElementById('loginForm');
+    const passwordInput = document.getElementById('adminPassword');
+    const loginMessage = document.getElementById('loginMessage');
+    const adminMessage = document.getElementById('adminMessage');
+    const adminCodeInput = document.getElementById('adminLoyaltyCode');
+
+    async function apiRequest(url, options) {
+      let response;
+      try {
+        response = await fetch(url, options);
+      } catch (error) {
+        throw new Error('El panell s’activarà quan la web estigui publicada a Vercel i la base de dades estigui configurada.');
+      }
+      let payload;
+      try {
+        payload = await response.json();
+      } catch (error) {
+        throw new Error('No s’ha rebut una resposta vàlida de Vercel. Comprova que l’API estigui desplegada.');
+      }
+      if (!response.ok) throw new Error(payload.error || 'No s’ha pogut completar l’operació.');
+      return payload;
+    }
+
+    function showAdminPanel(authenticated) {
+      loginView.hidden = authenticated;
+      adminPanel.hidden = !authenticated;
+      if (!authenticated) {
+        passwordInput.value = '';
+        adminCodeInput.value = '';
+        document.getElementById('newCardCode').value = '';
+        adminMessage.textContent = '';
+      }
+    }
+
+    async function checkSession() {
+      try {
+        const session = await apiRequest('/api/admin-session');
+        showAdminPanel(session.authenticated);
+      } catch (error) {
+        showAdminPanel(false);
+        loginMessage.textContent = error.message;
+      }
+    }
+
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      loginMessage.textContent = 'Comprovant la clau…';
+      try {
+        await apiRequest('/api/admin-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: passwordInput.value })
+        });
+        passwordInput.value = '';
+        showAdminPanel(true);
+      } catch (error) {
+        loginMessage.textContent = error.message;
+        passwordInput.value = '';
+        passwordInput.focus();
+      }
+    });
+
+    async function adminAction(action, successMessage) {
+      const code = adminCodeInput.value.replace(/\s+/g, '').toUpperCase();
+      if (!code) {
+        adminMessage.textContent = 'Escriu primer el codi de la targeta.';
+        return;
+      }
+      adminMessage.textContent = 'Actualitzant la targeta…';
+      try {
+        const card = await apiRequest('/api/loyalty', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, code })
+        });
+        adminCodeInput.value = card.code;
+        adminMessage.textContent = successMessage;
+      } catch (error) {
+        adminMessage.textContent = error.message;
+        if (error.message.includes('Inicia sessió')) showAdminPanel(false);
+      }
+    }
+
+    document.getElementById('createLoyaltyCard').addEventListener('click', async () => {
+      adminMessage.textContent = 'Creant la targeta…';
+      try {
+        const card = await apiRequest('/api/loyalty', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'create_card' })
+        });
+        document.getElementById('newCardCode').value = card.code;
+        adminCodeInput.value = card.code;
+        adminMessage.textContent = 'Targeta creada. Comparteix el codi amb el client.';
+      } catch (error) {
+        adminMessage.textContent = error.message;
+        if (error.message.includes('Inicia sessió')) showAdminPanel(false);
+      }
+    });
+
+    document.getElementById('registerPaidCut').addEventListener('click', () => {
+      adminAction('register_paid_cut', 'Tall pagat registrat correctament.');
+    });
+
+    document.getElementById('redeemFreeCut').addEventListener('click', () => {
+      adminAction('redeem_free_cut', 'Tall gratuït bescanviat correctament.');
+    });
+
+    document.getElementById('logoutButton').addEventListener('click', async () => {
+      try {
+        await apiRequest('/api/admin-session', { method: 'DELETE' });
+        showAdminPanel(false);
+      } catch (error) {
+        adminMessage.textContent = error.message;
+      }
+    });
+
+    checkSession();
+  </script>
+</body>
+</html>
