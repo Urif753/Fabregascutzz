@@ -163,9 +163,14 @@ module.exports = async function loyaltyHandler(req, res) {
               + CASE WHEN cuts_to_next = 4 THEN 1 ELSE 0 END,
             updated_at = NOW()
         WHERE code = ${code}
+          AND free_cuts_available = 0
         RETURNING code, cuts_to_next, free_cuts_available
       `;
-      if (!rows.length) return sendJson(res, 404, { error: 'No s’ha trobat cap targeta amb aquest codi.' });
+      if (!rows.length) {
+        const existingCard = await findCard(sql, code);
+        if (!existingCard) return sendJson(res, 404, { error: 'No s’ha trobat cap targeta amb aquest codi.' });
+        return sendJson(res, 409, { error: 'Aquesta targeta té un tall gratuït pendent. Bescanvia’l abans de registrar un altre tall pagat.' });
+      }
       return sendJson(res, 200, publicCard(rows[0]));
     }
 
