@@ -73,12 +73,12 @@
     .admin-panel { display: grid; gap: 16px; }
     .admin-panel h2 { margin: 0; font-size: 1.25rem; }
     .admin-panel p { margin: 0; }
+    .admin-steps { display: grid; gap: 8px; margin: 0; padding-left: 22px; }
+    .admin-steps li { padding-left: 3px; }
     .card-result { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--color-line); border-radius: 14px; background: white; }
     .card-result h2 { margin: 0; font-size: 1.1rem; }
     .card-result p { margin: 0; }
     .payment-advice { font-weight: 700; }
-    .qr-code { display: block; width: min(100%, 210px); height: auto; margin: 0 auto; padding: 10px; border: 1px solid var(--color-line); border-radius: 12px; background: white; }
-    .qr-download { display: block; text-align: center; font-weight: 700; }
     #qr-reader { width: 100%; overflow: hidden; border-radius: 12px; }
     #qr-reader video { border-radius: 12px; }
     .separator { height: 1px; border: 0; background: var(--color-line); }
@@ -103,18 +103,14 @@
     <section class="admin-panel" id="adminPanel" hidden>
       <div>
         <h1>Panell privat</h1>
-        <p class="intro">Registra els talls només quan s’han fet i pagat.</p>
+        <p class="intro">Segueix aquests passos a cada visita:</p>
       </div>
-      <button id="createLoyaltyCard" type="button">Crear targeta i generar codi</button>
-      <div>
-        <label for="newCardCode">Codi nou per donar al client</label>
-        <input id="newCardCode" type="text" readonly />
-      </div>
-      <div id="newCardQrContainer" class="card-result" hidden>
-        <p>Dona aquest QR al client perquè el pugui mostrar cada vegada que vingui.</p>
-        <canvas id="newCardQr" class="qr-code" aria-label="Codi QR de la targeta nova"></canvas>
-        <a id="downloadNewCardQr" class="qr-download" download="targeta-fidelitzacio.png">Descarrega el QR per enviar-lo al client</a>
-      </div>
+      <ol class="admin-steps">
+        <li>Demana al client que obri la seva targeta a la web i et mostri el QR.</li>
+        <li>Prem <strong>Escaneja el QR del client</strong> i apunta la càmera al QR. També pots escriure el codi manualment.</li>
+        <li>Comprova l’avís: si no té cap premi, cobra 5 €; si té un tall gratuït i el vol bescanviar, no cobris.</li>
+        <li>Després de fer el tall, prem l’acció corresponent per actualitzar la targeta.</li>
+      </ol>
       <hr class="separator" />
       <button id="startScanner" type="button">Escaneja el QR del client</button>
       <div id="scannerPanel" hidden>
@@ -176,8 +172,6 @@
       if (!authenticated) {
         passwordInput.value = '';
         adminCodeInput.value = '';
-        document.getElementById('newCardCode').value = '';
-        document.getElementById('newCardQrContainer').hidden = true;
         cardResult.hidden = true;
         stopScanner();
         adminMessage.textContent = '';
@@ -297,31 +291,6 @@
     adminCodeInput.addEventListener('input', () => {
       currentCard = null;
       cardResult.hidden = true;
-    });
-
-    document.getElementById('createLoyaltyCard').addEventListener('click', async () => {
-      adminMessage.textContent = 'Creant la targeta…';
-      try {
-        const card = await apiRequest('/api/loyalty', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'create_card' })
-        });
-        document.getElementById('newCardCode').value = card.code;
-        document.getElementById('newCardQrContainer').hidden = false;
-        await window.LoyaltyQr.QRCode.toCanvas(document.getElementById('newCardQr'), card.code, {
-          width: 190,
-          margin: 1,
-          errorCorrectionLevel: 'M'
-        });
-        document.getElementById('downloadNewCardQr').href =
-          document.getElementById('newCardQr').toDataURL('image/png');
-        renderAdminCard(card);
-        adminMessage.textContent = 'Targeta creada. Comparteix el codi amb el client.';
-      } catch (error) {
-        adminMessage.textContent = error.message;
-        if (error.message.includes('Inicia sessió')) showAdminPanel(false);
-      }
     });
 
     document.getElementById('lookupCard').addEventListener('click', () => lookupCard());
