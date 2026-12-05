@@ -194,6 +194,11 @@
     .loyalty-panel label { font-size: .84rem; font-weight: 700; }
     .loyalty-device-note { margin: 0; font-size: .8rem; }
     .loyalty-device-button { justify-self: start; min-height: 36px !important; padding: 6px 10px !important; font-size: .8rem; }
+    .loyalty-scanner { margin-top: 12px; overflow: hidden; border-radius: 12px; }
+    .loyalty-scanner video { border-radius: 12px; }
+    .loyalty-manual-link { margin: 12px 0 0; }
+    .loyalty-manual-link summary { cursor: pointer; font-size: .84rem; font-weight: 700; }
+    .loyalty-manual-link form { display: grid; gap: 10px; margin-top: 10px; }
     .loyalty-panel input {
       width: 100%;
       min-height: 44px;
@@ -304,16 +309,27 @@
           <div>
             <p class="eyebrow">Targeta de fidelització</p>
             <h2>El sisè tall, te’l regalem.</h2>
-            <p>Per cada cinc talls pagats, guanyes un tall gratuït. Consulta la targeta amb el teu codi, des de qualsevol dispositiu.</p>
+            <p>Per cada cinc talls pagats, guanyes un tall gratuït. Crea la teva targeta i mostra el QR al barber.</p>
           </div>
-          <form class="loyalty-lookup" id="loyaltyLookupForm">
-            <label for="loyaltyCode">Introdueix el codi de la targeta</label>
-            <input id="loyaltyCode" name="code" type="text" maxlength="27" placeholder="FC-..." autocomplete="off" required />
-            <button type="submit">Consulta la targeta</button>
-            <p class="loyalty-device-note">Després de consultar-la una vegada, aquest dispositiu recordarà la targeta i l’actualitzarà automàticament quan tornis.</p>
+          <div class="loyalty-lookup">
+            <button id="createCustomerCard" type="button">Crear la meva targeta i obtenir el QR</button>
+            <button id="linkCustomerCard" type="button">Ja tinc una targeta: vincular-la amb el QR</button>
+            <div id="customerScannerPanel" hidden>
+              <div id="customerQrReader" class="loyalty-scanner"></div>
+              <button id="stopCustomerScanner" type="button">Tanca l’escàner</button>
+            </div>
+            <details class="loyalty-manual-link">
+              <summary>Vincular la targeta amb el codi</summary>
+              <form id="loyaltyLookupForm">
+                <label for="loyaltyCode">Codi de la targeta</label>
+                <input id="loyaltyCode" name="code" type="text" maxlength="27" placeholder="FC-..." autocomplete="off" required />
+                <button type="submit">Vincular aquest dispositiu</button>
+              </form>
+            </details>
+            <p class="loyalty-device-note" id="loyaltyDeviceNote">La targeta queda desada en aquest navegador i es carrega automàticament quan tornis.</p>
             <button class="loyalty-device-button" id="unlinkLoyaltyDevice" type="button" hidden>Desvincular aquest dispositiu</button>
             <p class="loyalty-message" id="loyaltyMessage" role="status" aria-live="polite"></p>
-          </form>
+          </div>
           <div class="stamp-card" id="loyaltyCard" hidden>
             <div class="stamps" id="loyaltyStamps" aria-hidden="true"></div>
             <div class="stamp-caption">
@@ -363,9 +379,14 @@
     const loyaltyMessage = document.getElementById('loyaltyMessage');
     const loyaltyCard = document.getElementById('loyaltyCard');
     const unlinkLoyaltyDevice = document.getElementById('unlinkLoyaltyDevice');
+    const createCustomerCard = document.getElementById('createCustomerCard');
+    const linkCustomerCard = document.getElementById('linkCustomerCard');
+    const customerScannerPanel = document.getElementById('customerScannerPanel');
+    const manualLinkDetails = document.querySelector('.loyalty-manual-link');
     const SAVED_CARD_KEY = 'fabregascutzz_loyalty_card';
     let activeCardCode = null;
     let refreshTimer = null;
+    let customerScanner = null;
 
     function normalizeCardCode(value) {
       return value.replace(/\s+/g, '').toUpperCase();
@@ -426,35 +447,50 @@
         document.getElementById('loyaltyQr').toDataURL('image/png');
     }
 
+    function setCardLinked(linked) {
+      createCustomerCard.hidden = linked;
+      linkCustomerCard.hidden = linked;
+      manualLinkDetails.hidden = linked;
+      unlinkLoyaltyDevice.hidden = !linked;
+    }
+
+    async function connectLoyaltyCard(card, options) {
+      await renderLoyaltyCard(card);
+      activeCardCode = card.code;
+      loyaltyCodeInput.value = '';
+      setCardLinked(true);
+      try {
+        localStorage.setItem(SAVED_CARD_KEY, card.code);
+      } catch (error) {
+        setLoyaltyMessage(loyaltyMessage, 'Targeta carregada, però aquest navegador no permet recordar-la. Desa el QR al mòbil.');
+        return;
+      }
+
+      const settings = options || {};
+      if (settings.showProgress === false) {
+        setLoyaltyMessage(loyaltyMessage, 'La targeta desada en aquest dispositiu està actualitzada.');
+      } else if (settings.created) {
+        setLoyaltyMessage(loyaltyMessage, 'Targeta creada i vinculada. Mostra el QR al barber; no cal ensenyar ni escriure cap codi.');
+      } else {
+        setLoyaltyMessage(loyaltyMessage, card.free_cuts_available > 0
+          ? `Tens ${card.free_cuts_available} tall(s) gratuït(s) disponible(s).`
+          : `Et falten ${5 - card.cuts_to_next} tall(s) pagat(s) per al pròxim tall gratuït.`);
+      }
+      if (!refreshTimer) {
+        refreshTimer = window.setInterval(() => {
+          if (document.visibilityState === 'visible' && activeCardCode) {
+            loadLoyaltyCard(activeCardCode, { showProgress: false });
+          }
+        }, 60000);
+      }
+    }
+
     async function loadLoyaltyCard(code, options) {
       const settings = options || {};
       setLoyaltyMessage(loyaltyMessage, 'Consultant la targeta…');
       try {
         const card = await loyaltyRequest(`/api/loyalty?code=${encodeURIComponent(code)}`);
-        await renderLoyaltyCard(card);
-        activeCardCode = card.code;
-        loyaltyCodeInput.value = card.code;
-        unlinkLoyaltyDevice.hidden = false;
-        try {
-          localStorage.setItem(SAVED_CARD_KEY, card.code);
-        } catch (error) {
-          setLoyaltyMessage(loyaltyMessage, 'Targeta carregada, però aquest navegador no permet desar-la. Desa el codi per consultar-la més tard.');
-          return;
-        }
-        if (settings.showProgress !== false) {
-          setLoyaltyMessage(loyaltyMessage, card.free_cuts_available > 0
-            ? `Tens ${card.free_cuts_available} tall(s) gratuït(s) disponible(s).`
-            : `Et falten ${5 - card.cuts_to_next} tall(s) pagat(s) per al pròxim tall gratuït.`);
-        } else {
-          setLoyaltyMessage(loyaltyMessage, 'La targeta desada en aquest dispositiu està actualitzada.');
-        }
-        if (!refreshTimer) {
-          refreshTimer = window.setInterval(() => {
-            if (document.visibilityState === 'visible' && activeCardCode) {
-              loadLoyaltyCard(activeCardCode, { showProgress: false });
-            }
-          }, 60000);
-        }
+        await connectLoyaltyCard(card, settings);
       } catch (error) {
         if (settings.showProgress === false) {
           setLoyaltyMessage(loyaltyMessage, 'No s’ha pogut actualitzar la targeta ara. Es tornarà a provar quan tornis a obrir la pàgina.');
@@ -462,6 +498,22 @@
         }
         setLoyaltyMessage(loyaltyMessage, error.message);
       }
+    }
+
+    async function stopCustomerScanner() {
+      if (!customerScanner) {
+        customerScannerPanel.hidden = true;
+        return;
+      }
+      const scanner = customerScanner;
+      customerScanner = null;
+      try {
+        if (scanner.isScanning) await scanner.stop();
+        scanner.clear();
+      } catch (error) {
+        console.error('No s’ha pogut aturar la càmera:', error);
+      }
+      customerScannerPanel.hidden = true;
     }
 
     loyaltyLookupForm.addEventListener('submit', async (event) => {
@@ -474,6 +526,51 @@
       await loadLoyaltyCard(code);
     });
 
+    createCustomerCard.addEventListener('click', async () => {
+      createCustomerCard.disabled = true;
+      setLoyaltyMessage(loyaltyMessage, 'Creant la teva targeta…');
+      try {
+        const card = await loyaltyRequest('/api/loyalty', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'create_customer_card' })
+        });
+        await connectLoyaltyCard(card, { created: true });
+      } catch (error) {
+        setLoyaltyMessage(loyaltyMessage, error.message);
+      } finally {
+        createCustomerCard.disabled = false;
+      }
+    });
+
+    linkCustomerCard.addEventListener('click', async () => {
+      if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setLoyaltyMessage(loyaltyMessage, 'Per escanejar un QR cal obrir la web amb HTTPS i permetre l’accés a la càmera.');
+        return;
+      }
+      customerScannerPanel.hidden = false;
+      setLoyaltyMessage(loyaltyMessage, 'Permet l’accés a la càmera i apunta al QR de la teva targeta.');
+      const scanner = new window.LoyaltyQr.Html5Qrcode('customerQrReader');
+      customerScanner = scanner;
+      try {
+        await scanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 230, height: 230 } },
+          async (decodedText) => {
+            if (customerScanner !== scanner) return;
+            await stopCustomerScanner();
+            await loadLoyaltyCard(decodedText);
+          },
+          () => {}
+        );
+      } catch (error) {
+        await stopCustomerScanner();
+        setLoyaltyMessage(loyaltyMessage, 'No s’ha pogut obrir la càmera. Comprova els permisos o introdueix el codi de la targeta.');
+      }
+    });
+
+    document.getElementById('stopCustomerScanner').addEventListener('click', stopCustomerScanner);
+
     unlinkLoyaltyDevice.addEventListener('click', () => {
       try {
         localStorage.removeItem(SAVED_CARD_KEY);
@@ -484,8 +581,9 @@
       activeCardCode = null;
       loyaltyCodeInput.value = '';
       loyaltyCard.hidden = true;
-      unlinkLoyaltyDevice.hidden = true;
+      setCardLinked(false);
       setLoyaltyMessage(loyaltyMessage, 'Targeta desvinculada d’aquest dispositiu. La targeta i el progrés continuen desats.');
+      stopCustomerScanner();
       if (refreshTimer) {
         window.clearInterval(refreshTimer);
         refreshTimer = null;
@@ -501,7 +599,6 @@
         return;
       }
       if (!savedCode || !/^FC-[A-F0-9]{24}$/.test(savedCode)) return;
-      loyaltyCodeInput.value = savedCode;
       await loadLoyaltyCard(savedCode);
     }
 

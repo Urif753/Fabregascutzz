@@ -15,7 +15,7 @@ Vercel Postgres ja no s'ofereix com a producte propi nou: Neon és el proveïdor
 
 1. Obre la base de dades des de la pestanya **Storage** de Vercel.
 2. Ves a la secció **Database → Query**.
-3. Enganxa i executa el contingut de `database/schema.sql`.
+3. Enganxa i executa tot el contingut actualitzat de `database/schema.sql`. A més de les targetes, crea la taula de límit de creació pública.
 
 ## 3. Configurar el panell privat
 
@@ -29,10 +29,12 @@ Desa-la com a variable **Sensitive** si Vercel ho permet. No la posis a `index.h
 
 1. Obre `https://la-teva-web.vercel.app/admin.html`. La pàgina no té cap enllaç a la portada.
 2. Inicia sessió amb `LOYALTY_ADMIN_TOKEN`. La sessió protegida caduca al cap de 8 hores.
-3. A la primera visita, prem **Crear targeta i generar codi**. Descarrega el QR i envia'l al client perquè el guardi al mòbil. El client escaneja el seu codi o l'introdueix una vegada a la web: aquell navegador recordarà la targeta i la tornarà a carregar automàticament en visites posteriors. Si vol tenir-la en més d'un dispositiu, ha de consultar el codi també des de cada dispositiu.
-4. A cada visita, obre el panell des del mòbil i prem **Escaneja el QR del client**. Permet l'accés a la càmera i apunta al QR. Si no pots escanejar, escriu el codi i prem **Consultar targeta**.
+3. A la primera visita del client a la web, prem **Crear la meva targeta i obtenir el QR**. La web crea la targeta, mostra el QR i la desa en aquell navegador. El codi no es mostra com a text; només queda codificat dins del QR.
+4. A cada visita, obre el panell des del mòbil i prem **Escaneja el QR del client**. Permet l'accés a la càmera i apunta al QR del client.
 5. El panell indicarà si cal cobrar 5 € o si hi ha talls gratuïts disponibles. Si cobra el tall, prem **Cobrar 5 € i registrar tall pagat**. Si el client utilitza una recompensa, prem **Bescanviar tall gratuït (no cobrar)**.
 
 El panell només actualitza el recompte després que premis una de les accions. Cada cinc talls pagats s'afegeix un tall gratuït i es reinicia el recompte. Si hi ha més d'un tall gratuït pendent, es conserva fins que el bescanviïs. L'escàner necessita HTTPS i permís de càmera; l'adreça de Vercel ja utilitza HTTPS.
 
-La vinculació del client es desa al navegador d'aquell dispositiu. Es pot treure amb **Desvincular aquest dispositiu**; això només esborra el recordatori local i no elimina la targeta ni el seu progrés. Si s'esborren les dades del navegador o s'utilitza un altre navegador, cal tornar a introduir o escanejar el codi.
+Si el client vol vincular un altre dispositiu, prem **Ja tinc una targeta: vincular-la amb el QR** i escaneja el QR que ja té. La vinculació es desa al navegador d'aquell dispositiu i la targeta s'actualitza quan es torna a obrir la web. Es pot treure amb **Desvincular aquest dispositiu**; això no elimina la targeta ni el seu progrés. Si s'esborren les dades del navegador, cal tornar a escanejar el QR.
+
+La creació de targetes està limitada a 10 targetes per hora des de la mateixa connexió per reduir l'abús automatitzat.
