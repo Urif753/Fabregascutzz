@@ -5,7 +5,15 @@
   "engines": {
     "node": ">=20"
   },
+  "scripts": {
+    "build:browser": "esbuild browser/loyalty-qr.js --bundle --platform=browser --format=iife --minify --outfile=assets/loyalty-qr.js"
+  },
   "dependencies": {
-    "@neondatabase/serverless": "^1.2.2"
+    "@neondatabase/serverless": "^1.2.2",
+    "html5-qrcode": "^2.3.8",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

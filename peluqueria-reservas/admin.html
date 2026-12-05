@@ -73,6 +73,14 @@
     .admin-panel { display: grid; gap: 16px; }
     .admin-panel h2 { margin: 0; font-size: 1.25rem; }
     .admin-panel p { margin: 0; }
+    .card-result { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--color-line); border-radius: 14px; background: white; }
+    .card-result h2 { margin: 0; font-size: 1.1rem; }
+    .card-result p { margin: 0; }
+    .payment-advice { font-weight: 700; }
+    .qr-code { display: block; width: min(100%, 210px); height: auto; margin: 0 auto; padding: 10px; border: 1px solid var(--color-line); border-radius: 12px; background: white; }
+    .qr-download { display: block; text-align: center; font-weight: 700; }
+    #qr-reader { width: 100%; overflow: hidden; border-radius: 12px; }
+    #qr-reader video { border-radius: 12px; }
     .separator { height: 1px; border: 0; background: var(--color-line); }
     [hidden] { display: none !important; }
     a { color: var(--color-accent); }
@@ -102,14 +110,30 @@
         <label for="newCardCode">Codi nou per donar al client</label>
         <input id="newCardCode" type="text" readonly />
       </div>
+      <div id="newCardQrContainer" class="card-result" hidden>
+        <p>Dona aquest QR al client perquè el pugui mostrar cada vegada que vingui.</p>
+        <canvas id="newCardQr" class="qr-code" aria-label="Codi QR de la targeta nova"></canvas>
+        <a id="downloadNewCardQr" class="qr-download" download="targeta-fidelitzacio.png">Descarrega el QR per enviar-lo al client</a>
+      </div>
       <hr class="separator" />
+      <button id="startScanner" type="button">Escaneja el QR del client</button>
+      <div id="scannerPanel" hidden>
+        <div id="qr-reader"></div>
+        <button id="stopScanner" type="button">Tanca l’escàner</button>
+      </div>
       <div>
         <label for="adminLoyaltyCode">Codi de la targeta del client</label>
         <input id="adminLoyaltyCode" type="text" maxlength="27" placeholder="FC-..." autocomplete="off" />
       </div>
-      <div class="admin-actions">
-        <button id="registerPaidCut" type="button">Registrar tall pagat</button>
-        <button id="redeemFreeCut" type="button">Bescanviar tall gratuït</button>
+      <button id="lookupCard" type="button">Consultar targeta</button>
+      <div id="cardResult" class="card-result" hidden>
+        <h2>Estat de la targeta</h2>
+        <p id="cardProgress"></p>
+        <p id="paymentAdvice" class="payment-advice"></p>
+        <div class="admin-actions">
+          <button id="registerPaidCut" type="button">Cobrar 5 € i registrar tall pagat</button>
+          <button id="redeemFreeCut" type="button">Bescanviar tall gratuït (no cobrar)</button>
+        </div>
       </div>
       <p class="message" id="adminMessage" role="status" aria-live="polite"></p>
       <button id="logoutButton" type="button">Tanca la sessió</button>
@@ -124,6 +148,10 @@
     const loginMessage = document.getElementById('loginMessage');
     const adminMessage = document.getElementById('adminMessage');
     const adminCodeInput = document.getElementById('adminLoyaltyCode');
+    const cardResult = document.getElementById('cardResult');
+    let activeScanner = null;
+    let currentCard = null;
+    let actionInProgress = false;
 
     async function apiRequest(url, options) {
       let response;
@@ -149,8 +177,57 @@
         passwordInput.value = '';
         adminCodeInput.value = '';
         document.getElementById('newCardCode').value = '';
+        document.getElementById('newCardQrContainer').hidden = true;
+        cardResult.hidden = true;
+        stopScanner();
         adminMessage.textContent = '';
       }
+    }
+
+    function renderAdminCard(card) {
+      currentCard = card;
+      adminCodeInput.value = card.code;
+      cardResult.hidden = false;
+      document.getElementById('cardProgress').textContent =
+        `${card.cuts_to_next}/5 talls pagats. ${card.free_cuts_available} tall(s) gratuït(s) disponible(s).`;
+      document.getElementById('paymentAdvice').textContent = card.free_cuts_available > 0
+        ? 'Té un tall gratuït disponible: si l’utilitza avui, NO ha de pagar. Si paga un tall nou, cobra 5 € i registra’l com a pagat.'
+        : 'No té cap tall gratuït disponible: cobra 5 € pel tall.';
+      document.getElementById('redeemFreeCut').disabled = card.free_cuts_available < 1;
+    }
+
+    async function lookupCard(value) {
+      const code = (value || adminCodeInput.value).replace(/\s+/g, '').toUpperCase();
+      if (!/^FC-[A-F0-9]{24}$/.test(code)) {
+        cardResult.hidden = true;
+        adminMessage.textContent = 'El QR no és vàlid. Escaneja una targeta FC- o escriu-ne el codi.';
+        return;
+      }
+      adminMessage.textContent = 'Consultant la targeta…';
+      try {
+        const card = await apiRequest(`/api/loyalty?code=${encodeURIComponent(code)}`);
+        renderAdminCard(card);
+        adminMessage.textContent = 'Targeta carregada. Revisa si avui toca cobrar o bescanviar el tall gratuït.';
+      } catch (error) {
+        cardResult.hidden = true;
+        adminMessage.textContent = error.message;
+      }
+    }
+
+    async function stopScanner() {
+      if (!activeScanner) {
+        document.getElementById('scannerPanel').hidden = true;
+        return;
+      }
+      const scanner = activeScanner;
+      activeScanner = null;
+      try {
+        if (scanner.isScanning) await scanner.stop();
+        scanner.clear();
+      } catch (error) {
+        console.error('No s’ha pogut aturar la càmera:', error);
+      }
+      document.getElementById('scannerPanel').hidden = true;
     }
 
     async function checkSession() {
@@ -182,11 +259,20 @@
     });
 
     async function adminAction(action, successMessage) {
+      if (actionInProgress) return;
       const code = adminCodeInput.value.replace(/\s+/g, '').toUpperCase();
       if (!code) {
         adminMessage.textContent = 'Escriu primer el codi de la targeta.';
         return;
       }
+      if (!currentCard || currentCard.code !== code) {
+        adminMessage.textContent = 'Consulta o escaneja aquesta targeta abans de registrar l’acció.';
+        cardResult.hidden = true;
+        return;
+      }
+      actionInProgress = true;
+      document.getElementById('registerPaidCut').disabled = true;
+      document.getElementById('redeemFreeCut').disabled = true;
       adminMessage.textContent = 'Actualitzant la targeta…';
       try {
         const card = await apiRequest('/api/loyalty', {
@@ -194,13 +280,24 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action, code })
         });
-        adminCodeInput.value = card.code;
+        renderAdminCard(card);
         adminMessage.textContent = successMessage;
       } catch (error) {
         adminMessage.textContent = error.message;
         if (error.message.includes('Inicia sessió')) showAdminPanel(false);
+      } finally {
+        actionInProgress = false;
+        if (currentCard) {
+          document.getElementById('registerPaidCut').disabled = false;
+          document.getElementById('redeemFreeCut').disabled = currentCard.free_cuts_available < 1;
+        }
       }
     }
+
+    adminCodeInput.addEventListener('input', () => {
+      currentCard = null;
+      cardResult.hidden = true;
+    });
 
     document.getElementById('createLoyaltyCard').addEventListener('click', async () => {
       adminMessage.textContent = 'Creant la targeta…';
@@ -211,7 +308,15 @@
           body: JSON.stringify({ action: 'create_card' })
         });
         document.getElementById('newCardCode').value = card.code;
-        adminCodeInput.value = card.code;
+        document.getElementById('newCardQrContainer').hidden = false;
+        await window.LoyaltyQr.QRCode.toCanvas(document.getElementById('newCardQr'), card.code, {
+          width: 190,
+          margin: 1,
+          errorCorrectionLevel: 'M'
+        });
+        document.getElementById('downloadNewCardQr').href =
+          document.getElementById('newCardQr').toDataURL('image/png');
+        renderAdminCard(card);
         adminMessage.textContent = 'Targeta creada. Comparteix el codi amb el client.';
       } catch (error) {
         adminMessage.textContent = error.message;
@@ -219,12 +324,42 @@
       }
     });
 
+    document.getElementById('lookupCard').addEventListener('click', () => lookupCard());
+
+    document.getElementById('startScanner').addEventListener('click', async () => {
+      if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        adminMessage.textContent = 'Per escanejar, obre aquesta pàgina des de l’adreça HTTPS de Vercel en un navegador amb càmera.';
+        return;
+      }
+      document.getElementById('scannerPanel').hidden = false;
+      adminMessage.textContent = 'Permet l’accés a la càmera i apunta al QR del client.';
+      const scanner = new window.LoyaltyQr.Html5Qrcode('qr-reader');
+      activeScanner = scanner;
+      try {
+        await scanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 230, height: 230 } },
+          async (decodedText) => {
+            if (activeScanner !== scanner) return;
+            await stopScanner();
+            await lookupCard(decodedText);
+          },
+          () => {}
+        );
+      } catch (error) {
+        await stopScanner();
+        adminMessage.textContent = 'No s’ha pogut obrir la càmera. Comprova els permisos o introdueix el codi manualment.';
+      }
+    });
+
+    document.getElementById('stopScanner').addEventListener('click', stopScanner);
+
     document.getElementById('registerPaidCut').addEventListener('click', () => {
-      adminAction('register_paid_cut', 'Tall pagat registrat correctament.');
+      adminAction('register_paid_cut', 'Tall pagat registrat. S’han cobrat 5 €.');
     });
 
     document.getElementById('redeemFreeCut').addEventListener('click', () => {
-      adminAction('redeem_free_cut', 'Tall gratuït bescanviat correctament.');
+      adminAction('redeem_free_cut', 'Tall gratuït bescanviat. No s’ha de cobrar.');
     });
 
     document.getElementById('logoutButton').addEventListener('click', async () => {
@@ -238,5 +373,6 @@
 
     checkSession();
   </script>
+  <script src="/assets/loyalty-qr.js"></script>
 </body>
 </html>
