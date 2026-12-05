@@ -108,7 +108,7 @@
       <ol class="admin-steps">
         <li>Demana al client que obri la seva targeta a la web i et mostri el QR.</li>
         <li>Prem <strong>Escaneja el QR del client</strong> i apunta la càmera al QR. També pots escriure el codi manualment.</li>
-        <li>Comprova l’avís: si no té cap premi, cobra 5 €; si té un tall gratuït i el vol bescanviar, no cobris.</li>
+        <li>Comprova l’avís: si té un tall gratuït pendent, l’ha de bescanviar abans de poder pagar un altre tall.</li>
         <li>Després de fer el tall, prem l’acció corresponent per actualitzar la targeta.</li>
       </ol>
       <hr class="separator" />
@@ -185,8 +185,9 @@
       document.getElementById('cardProgress').textContent =
         `${card.cuts_to_next}/5 talls pagats. ${card.free_cuts_available} tall(s) gratuït(s) disponible(s).`;
       document.getElementById('paymentAdvice').textContent = card.free_cuts_available > 0
-        ? 'Té un tall gratuït disponible: si l’utilitza avui, NO ha de pagar. Si paga un tall nou, cobra 5 € i registra’l com a pagat.'
+        ? 'Té un tall gratuït pendent: primer l’ha de bescanviar i NO ha de pagar. No podràs registrar un altre tall pagat fins que no el bescanviïs.'
         : 'No té cap tall gratuït disponible: cobra 5 € pel tall.';
+      document.getElementById('registerPaidCut').disabled = card.free_cuts_available > 0;
       document.getElementById('redeemFreeCut').disabled = card.free_cuts_available < 1;
     }
 
@@ -282,7 +283,7 @@
       } finally {
         actionInProgress = false;
         if (currentCard) {
-          document.getElementById('registerPaidCut').disabled = false;
+          document.getElementById('registerPaidCut').disabled = currentCard.free_cuts_available > 0;
           document.getElementById('redeemFreeCut').disabled = currentCard.free_cuts_available < 1;
         }
       }

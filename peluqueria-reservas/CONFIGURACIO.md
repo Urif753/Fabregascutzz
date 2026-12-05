@@ -31,9 +31,9 @@ Desa-la com a variable **Sensitive** si Vercel ho permet. No la posis a `index.h
 2. Inicia sessió amb `LOYALTY_ADMIN_TOKEN`. La sessió protegida caduca al cap de 8 hores.
 3. A la primera visita del client a la web, prem **Crear la meva targeta i obtenir el QR**. La web crea la targeta, mostra el QR i la desa en aquell navegador. El codi no es mostra com a text; només queda codificat dins del QR.
 4. A cada visita, obre el panell des del mòbil i prem **Escaneja el QR del client**. Permet l'accés a la càmera i apunta al QR del client.
-5. El panell indicarà si cal cobrar 5 € o si hi ha talls gratuïts disponibles. Si cobra el tall, prem **Cobrar 5 € i registrar tall pagat**. Si el client utilitza una recompensa, prem **Bescanviar tall gratuït (no cobrar)**.
+5. Si hi ha un tall gratuït pendent, cal bescanviar-lo abans de registrar cap altre tall pagat: prem **Bescanviar tall gratuït (no cobrar)**. El botó de cobrar queda desactivat fins que s'hagi fet el bescanvi. Si no hi ha cap premi pendent, cobra 5 € i prem **Cobrar 5 € i registrar tall pagat**.
 
-El panell només actualitza el recompte després que premis una de les accions. Cada cinc talls pagats s'afegeix un tall gratuït i es reinicia el recompte. Si hi ha més d'un tall gratuït pendent, es conserva fins que el bescanviïs. L'escàner necessita HTTPS i permís de càmera; l'adreça de Vercel ja utilitza HTTPS.
+El panell només actualitza el recompte després que premis una de les accions. Cada cinc talls pagats s'afegeix un tall gratuït i es reinicia el recompte. L'API també bloqueja els talls pagats mentre hi hagi un regal pendent. L'escàner necessita HTTPS i permís de càmera; l'adreça de Vercel ja utilitza HTTPS.
 
 La targeta queda vinculada al navegador on s'ha creat. Si s'esborren les dades d'aquest navegador o es canvia de dispositiu, no es podrà recuperar automàticament: caldria afegir un sistema de compte o recuperació per correu/telèfon.
 
