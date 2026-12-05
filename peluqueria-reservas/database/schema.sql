@@ -5,3 +5,9 @@ create table if not exists public.loyalty_cards (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+create table if not exists public.loyalty_card_creation_limits (
+  ip_hash text primary key,
+  window_started_at timestamptz not null default now(),
+  cards_created smallint not null default 0 check (cards_created between 0 and 10)
+);
