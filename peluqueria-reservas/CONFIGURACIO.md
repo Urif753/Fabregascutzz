@@ -35,6 +35,6 @@ Desa-la com a variable **Sensitive** si Vercel ho permet. No la posis a `index.h
 
 El panell només actualitza el recompte després que premis una de les accions. Cada cinc talls pagats s'afegeix un tall gratuït i es reinicia el recompte. Si hi ha més d'un tall gratuït pendent, es conserva fins que el bescanviïs. L'escàner necessita HTTPS i permís de càmera; l'adreça de Vercel ja utilitza HTTPS.
 
-Si el client vol vincular un altre dispositiu, prem **Ja tinc una targeta: vincular-la amb el QR** i escaneja el QR que ja té. La vinculació es desa al navegador d'aquell dispositiu i la targeta s'actualitza quan es torna a obrir la web. Es pot treure amb **Desvincular aquest dispositiu**; això no elimina la targeta ni el seu progrés. Si s'esborren les dades del navegador, cal tornar a escanejar el QR.
+La targeta queda vinculada al navegador on s'ha creat. Si s'esborren les dades d'aquest navegador o es canvia de dispositiu, no es podrà recuperar automàticament: caldria afegir un sistema de compte o recuperació per correu/telèfon.
 
 La creació de targetes està limitada a 10 targetes per hora des de la mateixa connexió per reduir l'abús automatitzat.
