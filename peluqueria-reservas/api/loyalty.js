@@ -1,4 +1,4 @@
-const { randomBytes } = require('node:crypto');
+const { createHmac, randomBytes } = require('node:crypto');
 const { neon } = require('@neondatabase/serverless');
 const { isAdminRequest } = require('../lib/adminAuth');
 
@@ -23,7 +23,7 @@ function publicCard(row) {
 }
 
 function databaseClient() {
-  const databaseUrl = process.env.DATABASE_URL;
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!databaseUrl) {
     const error = new Error('Falta connectar la base de dades Postgres a Vercel.');
     error.status = 503;
@@ -69,6 +69,42 @@ function parseBody(req) {
   return {};
 }
 
+function creationRateLimitKey(req) {
+  const forwardedFor = req.headers['x-forwarded-for'];
+  const ipAddress = req.headers['x-real-ip']
+    || (typeof forwardedFor === 'string' ? forwardedFor.split(',')[0].trim() : '');
+  if (!ipAddress || !process.env.LOYALTY_ADMIN_TOKEN) return null;
+  return createHmac('sha256', process.env.LOYALTY_ADMIN_TOKEN)
+    .update(ipAddress)
+    .digest('hex');
+}
+
+async function allowCustomerCardCreation(sql, rateLimitKey) {
+  await sql`
+    DELETE FROM loyalty_card_creation_limits
+    WHERE window_started_at < NOW() - INTERVAL '1 day'
+  `;
+  const rows = await sql`
+    INSERT INTO loyalty_card_creation_limits (ip_hash, window_started_at, cards_created)
+    VALUES (${rateLimitKey}, NOW(), 1)
+    ON CONFLICT (ip_hash) DO UPDATE
+    SET window_started_at = CASE
+          WHEN loyalty_card_creation_limits.window_started_at <= NOW() - INTERVAL '1 hour'
+            THEN NOW()
+          ELSE loyalty_card_creation_limits.window_started_at
+        END,
+        cards_created = CASE
+          WHEN loyalty_card_creation_limits.window_started_at <= NOW() - INTERVAL '1 hour'
+            THEN 1
+          ELSE loyalty_card_creation_limits.cards_created + 1
+        END
+    WHERE loyalty_card_creation_limits.window_started_at <= NOW() - INTERVAL '1 hour'
+       OR loyalty_card_creation_limits.cards_created < 10
+    RETURNING ip_hash
+  `;
+  return rows.length > 0;
+}
+
 module.exports = async function loyaltyHandler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
@@ -86,6 +122,23 @@ module.exports = async function loyaltyHandler(req, res) {
       return sendJson(res, 405, { error: 'Mètode no permès.' });
     }
 
+    const body = parseBody(req);
+    if (body.action === 'create_customer_card') {
+      if (!process.env.LOYALTY_ADMIN_TOKEN) {
+        return sendJson(res, 503, { error: 'El servei de targetes encara no està configurat.' });
+      }
+      const rateLimitKey = creationRateLimitKey(req);
+      if (!rateLimitKey) {
+        return sendJson(res, 503, { error: 'No s’ha pogut identificar la connexió per crear la targeta. Torna-ho a provar més tard.' });
+      }
+      const sql = databaseClient();
+      if (!await allowCustomerCardCreation(sql, rateLimitKey)) {
+        return sendJson(res, 429, { error: 'S’han creat massa targetes des d’aquesta connexió. Torna-ho a provar d’aquí una hora.' });
+      }
+      const card = await createCard(sql);
+      return sendJson(res, 201, card);
+    }
+
     if (!process.env.LOYALTY_ADMIN_TOKEN) {
       return sendJson(res, 503, { error: 'Falta configurar la clau privada del barber a Vercel.' });
     }
@@ -93,7 +146,6 @@ module.exports = async function loyaltyHandler(req, res) {
       return sendJson(res, 401, { error: 'Inicia sessió al panell privat del barber.' });
     }
 
-    const body = parseBody(req);
     const sql = databaseClient();
     if (body.action === 'create_card') {
       const card = await createCard(sql);
