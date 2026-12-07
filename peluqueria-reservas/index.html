@@ -8,7 +8,7 @@
   <style>
     :root {
       /* Cambia este HEX para probar otro color pastel. */
-      --color-base: #91b5eb;
+      --color-base: #F3E8E2;
       --color-ink: #352103;
       --color-muted: #000000;
       --color-accent: #352103;
@@ -221,8 +221,22 @@
     .service h3 { margin: 10px 0 5px; font-size: 1.06rem; }
     .service p { margin: 0; color: var(--color-muted); font-size: .88rem; }
 
+    .carousel-viewport { overflow: hidden; }
+    .carousel-track { display: flex; width: 100%; transition: transform .45s ease; }
+    .carousel-slide { flex: 0 0 25%; min-width: 0; padding: 0 7px; }
+    .gallery-item { margin: 0; overflow: hidden; aspect-ratio: 4 / 5; border-radius: 17px; background: var(--color-soft); }
+    .gallery-item img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+    .carousel-controls { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; }
+    .carousel-control { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid var(--color-line); border-radius: 50%; background: var(--color-surface); color: var(--color-ink); font-size: 1.25rem; cursor: pointer; }
+    .carousel-toggle { min-height: 42px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--color-accent); color: white; font-weight: 700; cursor: pointer; }
+    .carousel-status { color: var(--color-muted); font-size: .82rem; }
+
     footer { padding: 24px 0 32px; border-top: 1px solid var(--color-line); color: var(--color-muted); font-size: .82rem; }
     .footer-inner { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .carousel-track { transition: none; }
+    }
 
     @media (max-width: 760px) {
       .hero { grid-template-columns: 1fr; gap: 30px; padding: 48px 0 54px; }
@@ -230,6 +244,7 @@
       .scissors { font-size: 85px; }
       .booking-layout { grid-template-columns: 1fr; }
       .services { grid-template-columns: minmax(0, 1fr); }
+      .carousel-slide { flex-basis: 33.3333%; }
       nav { gap: 14px; }
       nav a:not(.button) { display: none; }
     }
@@ -241,6 +256,11 @@
       .brand-mark { width: 34px; height: 34px; }
       nav .button { min-height: 40px; padding: 0 14px; font-size: .85rem; }
       .stamps { gap: 6px; }
+      .carousel-slide { flex-basis: 50%; padding: 0 5px; }
+      .carousel-controls { gap: 8px; }
+      .carousel-control { width: 38px; height: 38px; }
+      .carousel-toggle { min-height: 38px; padding: 0 12px; }
+      .carousel-status { font-size: .72rem; }
       .calendar-frame iframe { height: 720px; }
     }
   </style>
@@ -253,6 +273,7 @@
     </a>
     <nav aria-label="Navegación principal">
       <a href="#servicios">Serveis</a>
+      <a href="#galeria">Galeria</a>
       <a href="#fidelidad">Fidelització</a>
       <a class="button" href="#reservar">Reserva hora</a>
     </nav>
@@ -269,6 +290,39 @@
       <div class="hero-art" aria-label="Il·lustració decorativa d’unes tisores">
         <span class="scissors" aria-hidden="true">✂</span>
         <span class="art-label">Cura i estil</span>
+      </div>
+    </section>
+
+    <section class="section wrap" id="galeria">
+      <div class="section-heading">
+        <p class="eyebrow">Els nostres treballs</p>
+        <h2>Troba el teu estil</h2>
+        <p>Alguns dels talls que hem fet recentment.</p>
+      </div>
+      <div class="carousel" id="workCarousel" role="region" aria-roledescription="carrusel" aria-label="Galeria de talls de cabell">
+        <div class="carousel-viewport">
+          <div class="carousel-track" id="carouselTrack">
+            <figure class="gallery-item carousel-slide" role="group" aria-roledescription="diapositiva" aria-label="1 de 13"><img src="/assets/cuts/cut-01.webp" alt="Tall amb serrell i degradat lateral" loading="lazy" decoding="async" /></figure>
+            <figure class="gallery-item carousel-slide" role="group" aria-roledescription="diapositiva" aria-label="2 de 13"><img src="/assets/cuts/cut-02.webp" alt="Tall degradat vist per darrere" loading="lazy" decoding="async" /></figure>
+            <figure class="gallery-item carousel-slide" role="group" aria-roledescription="diapositiva" aria-label="3 de 13"><img src="/assets/cuts/cut-03.webp" alt="Tall amb textura a la part superior i degradat" loading="lazy" decoding="async" /></figure>
+            <figure class="gallery-item carousel-slide" role="group" aria-roledescription="diapositiva" aria-label="4 de 13"><img src="/assets/cuts/cut-04.webp" alt="Tall curt texturitzat amb degradat" loading="lazy" decoding="async" /></figure>
+            <figure class="gallery-item carousel-slide" role="group" aria-roledescription="diapositiva" aria-label="5 de 13"><img src="/assets/cuts/cut-05.webp" alt="Tall degradat vist des del darrere" loading="lazy" decoding="async" /></figure>
+            <figure class="gallery-item carousel-slide" role="group" aria-roledescription="diapositiva" aria-label="6 de 13"><img src="/assets/cuts/cut-06.webp" alt="Tall amb serrell i degradat suau" loading="lazy" decoding="async" /></figure>
+            <figure class="gallery-item carousel-slide" role="group" aria-roledescription="diapositiva" aria-label="7 de 13"><img src="/assets/cuts/cut-07.webp" alt="Tall degradat vist per darrere" loading="lazy" decoding="async" /></figure>
+            <figure class="gallery-item carousel-slide" role="group" aria-roledescription="diapositiva" aria-label="8 de 13"><img src="/assets/cuts/cut-08.webp" alt="Degradat baix vist des del darrere" loading="lazy" decoding="async" /></figure>
+            <figure class="gallery-item carousel-slide" role="group" aria-roledescription="diapositiva" aria-label="9 de 13"><img src="/assets/cuts/cut-09.webp" alt="Tall texturitzat amb degradat lateral" loading="lazy" decoding="async" /></figure>
+            <figure class="gallery-item carousel-slide" role="group" aria-roledescription="diapositiva" aria-label="10 de 13"><img src="/assets/cuts/cut-10.webp" alt="Tall de cabell arrissat amb degradat" loading="lazy" decoding="async" /></figure>
+            <figure class="gallery-item carousel-slide" role="group" aria-roledescription="diapositiva" aria-label="11 de 13"><img src="/assets/cuts/cut-11.webp" alt="Tall curt amb degradat a la nuca" loading="lazy" decoding="async" /></figure>
+            <figure class="gallery-item carousel-slide" role="group" aria-roledescription="diapositiva" aria-label="12 de 13"><img src="/assets/cuts/cut-12.webp" alt="Tall amb textura i perfilat lateral" loading="lazy" decoding="async" /></figure>
+            <figure class="gallery-item carousel-slide" role="group" aria-roledescription="diapositiva" aria-label="13 de 13"><img src="/assets/cuts/cut-13.webp" alt="Tall amb textura vist per darrere" loading="lazy" decoding="async" /></figure>
+          </div>
+        </div>
+        <div class="carousel-controls">
+          <button class="carousel-control" id="carouselPrevious" type="button" aria-label="Foto anterior">‹</button>
+          <button class="carousel-toggle" id="carouselToggle" type="button" aria-pressed="false">Pausa</button>
+          <button class="carousel-control" id="carouselNext" type="button" aria-label="Foto següent">›</button>
+          <span class="carousel-status" id="carouselStatus" aria-live="off"></span>
+        </div>
       </div>
     </section>
 
@@ -341,6 +395,7 @@
         </article>
       </div>
     </section>
+
   </main>
 
   <footer>
@@ -353,6 +408,80 @@
   <script src="/assets/loyalty-qr.js"></script>
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
+
+    const carouselTrack = document.getElementById('carouselTrack');
+    const carouselSlides = Array.from(carouselTrack.children);
+    const carouselStatus = document.getElementById('carouselStatus');
+    const carouselToggle = document.getElementById('carouselToggle');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let carouselIndex = 0;
+    let carouselPaused = reducedMotion.matches;
+    let carouselTimer = null;
+
+    function visibleCarouselSlides() {
+      if (window.matchMedia('(max-width: 460px)').matches) return 2;
+      if (window.matchMedia('(max-width: 760px)').matches) return 3;
+      return 4;
+    }
+
+    function renderCarousel() {
+      const visibleCount = visibleCarouselSlides();
+      const maxIndex = Math.max(0, carouselSlides.length - visibleCount);
+      carouselIndex = Math.min(carouselIndex, maxIndex);
+      carouselTrack.style.transform = `translateX(-${carouselIndex * 100 / visibleCount}%)`;
+      carouselStatus.textContent =
+        `Fotos ${carouselIndex + 1}–${Math.min(carouselIndex + visibleCount, carouselSlides.length)} de ${carouselSlides.length}`;
+      carouselSlides.forEach((slide, index) => {
+        slide.setAttribute('aria-hidden', String(index < carouselIndex || index >= carouselIndex + visibleCount));
+      });
+    }
+
+    function moveCarousel(amount) {
+      const maxIndex = Math.max(0, carouselSlides.length - visibleCarouselSlides());
+      carouselIndex = (carouselIndex + amount + maxIndex + 1) % (maxIndex + 1);
+      renderCarousel();
+    }
+
+    function stopCarouselTimer() {
+      if (carouselTimer) window.clearInterval(carouselTimer);
+      carouselTimer = null;
+    }
+
+    function startCarouselTimer() {
+      stopCarouselTimer();
+      if (carouselPaused || document.hidden) return;
+      carouselTimer = window.setInterval(() => moveCarousel(1), 5000);
+    }
+
+    function updateCarouselToggle() {
+      carouselToggle.textContent = carouselPaused ? 'Reprèn' : 'Pausa';
+      carouselToggle.setAttribute('aria-pressed', String(carouselPaused));
+      carouselToggle.setAttribute('aria-label', carouselPaused ? 'Reprèn el carrusel' : 'Pausa el carrusel');
+    }
+
+    document.getElementById('carouselPrevious').addEventListener('click', () => {
+      moveCarousel(-1);
+      startCarouselTimer();
+    });
+    document.getElementById('carouselNext').addEventListener('click', () => {
+      moveCarousel(1);
+      startCarouselTimer();
+    });
+    carouselToggle.addEventListener('click', () => {
+      carouselPaused = !carouselPaused;
+      updateCarouselToggle();
+      startCarouselTimer();
+    });
+    document.addEventListener('visibilitychange', startCarouselTimer);
+    window.addEventListener('resize', renderCarousel);
+    reducedMotion.addEventListener('change', event => {
+      if (event.matches) carouselPaused = true;
+      updateCarouselToggle();
+      startCarouselTimer();
+    });
+    renderCarousel();
+    updateCarouselToggle();
+    startCarouselTimer();
 
     const loyaltyMessage = document.getElementById('loyaltyMessage');
     const loyaltyCard = document.getElementById('loyaltyCard');
